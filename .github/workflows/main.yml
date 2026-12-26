@@ -2,7 +2,6 @@ name: Build APK - Bot Misto
 
 on:
   push:
-    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -12,6 +11,14 @@ jobs:
     steps:
       - name: Checkout do código
         uses: actions/checkout@v4
+
+      - name: Descompactar bot-misto.zip
+        run: unzip -o bot-misto.zip -d projeto
+
+      - name: Limpar signingConfigs do AI Studio
+        run: |
+          sed -i '/signingConfigs {/,/^  }/d' projeto/app/build.gradle.kts || true
+          sed -i '/signingConfig =/d' projeto/app/build.gradle.kts || true
 
       - name: Configurar JDK 17
         uses: actions/setup-java@v4
@@ -24,16 +31,12 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Localizar e Compilar APK Debug
-        run: |
-          PROJECT_DIR=$(dirname $(find . -name "settings.gradle.kts" -o -name "settings.gradle" | head -n 1))
-          echo "Compilando em: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
-          chmod +x gradlew || true
-          gradle assembleDebug --no-daemon --stacktrace
+      - name: Compilar APK Debug
+        working-directory: projeto
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload do APK Gerado
         uses: actions/upload-artifact@v4
         with:
           name: Bot-Misto-APK
-          path: "**/build/outputs/apk/debug/*.apk"
+          path: projeto/app/build/outputs/apk/debug/*.apk
